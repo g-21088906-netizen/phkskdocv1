@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CanteenDocs — Penjana Surat & Borang (Modular)</title>
+<style>
+:root{
+  --bg:#f6f8fc; --card:#fff; --text:#071133; --muted:#556; --accent:#0369a1; --border:#e6eef8;
+}
+*{box-sizing:border-box}
+body{font-family: "Segoe UI", Roboto, Arial; margin:0; padding:18px; background:var(--bg); color:var(--text)}
+.container{max-width:1100px;margin:0 auto}
+.header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#eaf5ff,#fff);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;box-shadow:0 6px 18px rgba(3,105,161,0.06)}
+.title{flex:1}
+.title h1{margin:0;font-size:18px;color:var(--accent)}
+.title p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--border);padding:8px 12px;border-radius:8px}
+.tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.tab{padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-weight:700;color:var(--accent)}
+.tab.active{background:var(--accent);color:#fff}
+.card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(7,17,51,0.04);margin-bottom:12px;border:1px solid var(--border)}
+label{display:block;font-weight:600;margin-bottom:6px;font-size:13px}
+input[type="text"], input[type="number"], select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #d7dde6;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.col{flex:1 1 220px;min-width:200px}
+.small{font-size:13px;color:var(--muted)}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;background:#fff}
+th,td{padding:8px;border:1px solid #eef2f6;text-align:left;vertical-align:middle}
+th{background:#fbfdff;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.no-print{display:flex}
+@media print{
+  .no-print,.tabs, .controls {display:none!important}
+  body{background:#fff}
+  .card{box-shadow:none;border-radius:0;border:none}
+}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">DOC</div>
+      <div class="title">
+        <h1>CanteenDocs — Penjana Surat & Borang</h1>
+        <p>Modul ringkas untuk menjana Surat Tawaran, Surat Tidak Berjaya & Borang Keputusan daripada CSV app sedia ada.</p>
+      </div>
+      <div class="controls no-print">
+        <button class="btn" id="downloadTemplate">Muat Turun Template CSV</button>
+        <label class="btn ghost" style="position:relative;overflow:hidden;cursor:pointer">
+          Import CSV
+          <input id="fileCsv" type="file" accept=".csv,text/csv" style="position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;cursor:pointer">
+        </label>
+        <button class="btn ghost" id="clearStorage">Kosongkan Data</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="tab-list">1. Senarai (Import)</div>
+      <div class="tab" data-tab="tab-offer">2. Surat Tawaran</div>
+      <div class="tab" data-tab="tab-reject">3. Surat Tidak Berjaya</div>
+      <div class="tab" data-tab="tab-form">4. Borang Keputusan</div>
+    </div>
+
+    <!-- TAB: LIST -->
+    <section id="tab-list" class="tab-content">
+      <div class="card">
+        <h3>Senarai Pemohon — Data dari CSV</h3>
+        <div class="note">Import CSV dari app tender (v2/v3). Sistem cuba mengesan lajur umum: <em>Nama, Jumlah/total, HargaBid, SewaDibida, Pematuhan</em>. Jika CSV mengandungi kolum markah lain (Menu, Kebersihan...), ia juga ditunjukkan.</div>
+        <div class="table-wrap" style="margin-top:10px">
+          <table id="tblList">
+            <thead>
+              <tr>
+                <th style="width:36px">#</th>
+                <th>Nama</th>
+                <th style="width:110px">Sijil / SSM</th>
+                <th style="width:110px">Modal (RM)</th>
+                <th style="width:110px">Sewa (RM)</th>
+                <th style="width:110px">HargaBid (RM)</th>
+                <th style="width:90px">Jumlah</th>
+                <th style="width:110px">Pematuhan</th>
+                <th>Catatan / Lajur Lain</th>
+                <th class="no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="actions no-print">
+          <button class="btn" id="sortByTotal">Susun Mengikut Jumlah (Tertinggi)</button>
+          <button class="btn ghost" id="exportCsv">Muat Turun CSV Diproses</button>
+          <button class="btn ghost" id="selectTopOffer">Pilih Top Sebagai Berjaya</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: OFFER (Surat Tawaran) -->
+    <section id="tab-offer" class="tab-content" style="display:none">
+      <div class="card">
+        <h3>Surat Tawaran — Jana untuk Pemohon Terpilih</h3>
+        <div class="row" style="align-items:end">
+          <div class="col">
+            <label>Pemohon (pilih)</label>
+            <select id="offer_select"><option value="">-- Tiada data --</option></select>
+          </div>
+          <div class="col">
+            <label>Tarikh Surat</label>
+            <input id="offer_date" type="text" placeholder="01 Disember 2025">
+          </div>
+          <div class="col">
+            <label>Kadar Sewa (RM / bulan)</label>
+            <input id="offer_sewa" type="text" placeholder="Contoh: 880.00">
+          </div>
+        </div>
+
+        <div style="margin-top:10px" class="actions no-print">
+          <button class="btn" id="btnGenOffer">Jana Surat Tawaran</button>
+          <button class="btn ghost" id="btnPrintOffer">Cetak Surat</button>
+        </div>
+
+        <div id="offer_preview" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- TAB: REJECT -->
+    <section id="tab-reject" class="tab-content" style="display:none">
+      <div class="card">
+        <h3>Surat Jawapan / Tidak Berjaya</h3>
+        <div class="note">Boleh jana satu-persatu (pilih pemohon) atau jana semua surat tidak berjaya untuk semua pemohon kecuali yang dipilih sebagai berjaya.</div>
+
+        <div class="row">
+          <div class="col">
+            <label>Pemohon (pilih)</label>
+            <select id="reject_select"><option value="">-- Pilih --</option></select>
+          </div>
+          <div class="col">
+            <label>Tarikh</label>
+            <input id="reject_date" type="text" placeholder="01 Disember 2025">
+          </div>
+          <div class="col">
+            <label>Butang Tindakan</label>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="btnGenReject">Jana Surat Tidak Berjaya</button>
+              <button class="btn ghost" id="btnGenAllReject">Jana Semua Tidak Berjaya</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="reject_preview" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- TAB: FORM (Borang Keputusan) -->
+    <section id="tab-form" class="tab-content" style="display:none">
+      <div class="card">
+        <h3>Borang Keputusan Pemilihan</h3>
+        <div class="row">
+          <div class="col"><label>Tarikh Mesyuarat</label><input id="form_date" type="text" value=""></div>
+          <div class="col"><label>Pengerusi</label><input id="form_chair" type="text" value=""></div>
+          <div class="col"><label>Ahli 1</label><input id="form_m1" type="text" value=""></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div class="col"><label>Ahli 2</label><input id="form_m2" type="text" value=""></div>
+          <div class="col"><label>Ulasan Sistem (boleh diedit)</label><input id="form_comments" type="text" value=""></div>
+        </div>
+
+        <div class="actions no-print" style="margin-top:10px">
+          <button class="btn" id="btnGenForm">Jana Borang Keputusan</button>
+          <button class="btn ghost" id="btnPrintForm">Cetak Borang</button>
+        </div>
+
+        <div id="form_preview" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+/* =================== Utilities & State =================== */
+const STORAGE = 'canteendocs_v1';
+let rows = JSON.parse(localStorage.getItem(STORAGE) || '[]'); // each row: object with keys from CSV or derived
+const DEFAULT_SCHOOL = 'SEKOLAH KEBANGSAAN CHICHA MENYABONG';
+const DEFAULT_FROM = '01.12.2025';
+const DEFAULT_TO = '30.11.2027';
+const DEFAULT_CAGARAN = 'RM100.00';
+
+/* safe helpers */
+function escapeHtml(s){ if(s===undefined||s===null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function num(v){ const n = parseFloat(v); return isNaN(n)?0:n; }
+function csvSafe(v){ if(v===undefined||v===null) return '""'; return '"' + String(v).replace(/"/g,'""') + '"'; }
+
+/* save/load */
+function saveState(){ localStorage.setItem(STORAGE, JSON.stringify(rows)); }
+function clearState(){ localStorage.removeItem(STORAGE); rows=[]; refreshList(); }
+
+/* =================== CSV parsing & template =================== */
+document.getElementById('fileCsv').addEventListener('change', (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = function(ev){ parseCsvText(ev.target.result); e.target.value=''; };
+  r.readAsText(f,'utf-8');
+});
+document.getElementById('downloadTemplate').addEventListener('click', downloadTemplate);
+document.getElementById('clearStorage').addEventListener('click', ()=>{
+  if(confirm('Kosongkan semua data yang diimport?')){ clearState(); alert('Dikosongkan'); }
+});
+document.getElementById('sortByTotal').addEventListener('click', ()=>{
+  rows.sort((a,b)=> (num(b.jumlah||b.total||b.total_score||0) - num(a.jumlah||a.total||a.total_score||0))); refreshList();
+});
+document.getElementById('exportCsv').addEventListener('click', exportProcessedCsv);
+document.getElementById('selectTopOffer').addEventListener('click', ()=> {
+  if(rows.length===0){ alert('Tiada data'); return; }
+  // mark top as chosen in-memory by setting _chosen = true
+  rows.sort((a,b)=> (num(b.jumlah||b.total||b.total_score||0) - num(a.jumlah||a.total||a.total_score||0)));
+  rows.forEach((r,i)=> r._chosen = (i===0));
+  alert('Top pemohon ditandakan (untuk rujukan).'); refreshList();
+});
+
+/* generic CSV splitter that handles quoted commas */
+function splitCsvRow(row){
+  const out=[]; let cur=''; let inQ=false;
+  for(let i=0;i<row.length;i++){
+    const ch = row[i];
+    if(ch === '"'){
+      if(inQ && row[i+1] === '"'){ cur += '"'; i++; continue; }
+      inQ = !inQ; continue;
+    }
+    if(ch === ',' && !inQ){ out.push(cur); cur=''; continue; }
+    cur += ch;
+  }
+  out.push(cur); return out;
+}
+
+/* parse with header mapping heuristics */
+function parseCsvText(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim().length>0);
+  if(lines.length < 1){ alert('CSV kosong'); return; }
+  const header = splitCsvRow(lines[0]).map(h => h.trim().toLowerCase());
+  const newRows = [];
+  for(let i=1;i<lines.length;i++){
+    const cols = splitCsvRow(lines[i]);
+    const obj = {};
+    header.forEach((h,idx)=> obj[h]= (cols[idx]||'').trim());
+    // normalize key names into friendly properties
+    const mapped = {
+      raw: obj,
+      nama: obj['nama'] || obj['syarikat'] || obj['company'] || obj['name'] || '',
+      ssm: obj['ssm'] || obj['registered'] || obj['pengesahan'] || '',
+      telefon: obj['telefon'] || obj['phone'] || '',
+      modal: obj['modalpusingan'] || obj['modal'] || '',
+      sewa: obj['sewadibida'] || obj['sewa'] || '',
+      hargabid: obj['hargabid'] || obj['harga_bid'] || obj['harga'] || obj['price'] || '',
+      jumlah: obj['jumlah'] || obj['total'] || obj['score'] || obj['jumlah/100'] || '',
+      pematuhan: obj['pematuhan'] || obj['compliance'] || obj['patuh'] || '',
+      // optionally capture other visible columns (menu/kebersihan etc.)
+      menu: obj['menu'] || obj['menu/20'] || obj['menu20'] || '',
+      keb: obj['kebersihan'] || obj['keb'] || '',
+      pengalaman: obj['pengalaman'] || obj['exp'] || '',
+      dokumen: obj['dokumen'] || obj['doc'] || obj['dok'] || ''
+    };
+    // try numeric fallback: if jumlah empty, attempt to compute from available numeric columns (best-effort)
+    if(!mapped.jumlah || mapped.jumlah===''){
+      // if raw has component scores use them (menu,keb,exp,doc,ops,csr). Not all CSV supply — leave blank if can't
+      const candidates = ['jumlah','total','score','jumlahscore'];
+      for(const c of candidates){
+        if(obj[c] && obj[c].trim()!==''){ mapped.jumlah = obj[c].trim(); break; }
+      }
+    }
+    newRows.push(mapped);
+  }
+  if(newRows.length===0){ alert('Tiada baris data dalam CSV'); return; }
+  // append to rows
+  rows = rows.concat(newRows);
+  saveState(); refreshList(); alert('Import selesai. Baris ditambah: ' + newRows.length);
+}
+
+/* download template */
+function downloadTemplate(){
+  const header = ['Nama','Telefon','ModalPusingan','SewaDibida','HargaBid','Jumlah','Pematuhan','Menu','Kebersihan','Pengalaman','Dokumen','Komen_Manual'];
+  const sample = ['"MOHD NOOR SHARIKIEN BIN SOLAHUDDIN"','"0123456789"','"200000"','"880"','"3.093"','"36.4"','"PATUH"','"10"','"5"','"0"','"2"','"Contoh komen"'];
+  const csv = header.join(',') + '\n' + sample.join(',');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'tender_docs_template.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* export processed CSV */
+function exportProcessedCsv(){
+  if(rows.length===0){ alert('Tiada data'); return; }
+  const hdr = ['Nama','Telefon','ModalPusingan','SewaDibida','HargaBid','Jumlah','Pematuhan','Chosen'];
+  const lines = [hdr.join(',')];
+  rows.forEach(r=>{
+    const line = [
+      csvSafe(r.nama||''), csvSafe(r.telefon||''), csvSafe(r.modal||''), csvSafe(r.sewa||''), csvSafe(r.hargabid||''), csvSafe(r.jumlah||''), csvSafe(r.pematuhan||''), csvSafe(r._chosen?1:0)
+    ];
+    lines.push(line.join(','));
+  });
+  const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'tender_docs_export.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* =================== UI: render list & helpers =================== */
+function refreshList(){
+  const tbody = document.querySelector('#tblList tbody'); tbody.innerHTML='';
+  rows.forEach((r, idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="text-align:center">${idx+1}</td>
+      <td>${escapeHtml(r.nama||'')}</td>
+      <td>${escapeHtml(r.ssm||'')}</td>
+      <td style="text-align:right">${r.modal?Number(r.modal).toLocaleString():''}</td>
+      <td style="text-align:right">${r.sewa?Number(r.sewa).toLocaleString():''}</td>
+      <td style="text-align:right">${r.hargabid||''}</td>
+      <td style="text-align:right">${r.jumlah||''}</td>
+      <td style="text-align:center">${escapeHtml(r.pematuhan||'')}</td>
+      <td>${escapeHtml(JSON.stringify(r.raw || {})).slice(0,200)}</td>
+      <td class="no-print" style="white-space:nowrap">
+        <button onclick="chooseForOffer(${idx})">Pilih</button>
+        <button onclick="editRow(${idx})">Sunting</button>
+        <button onclick="deleteRow(${idx})" style="background:#c0392b;margin-left:6px">Padam</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  populateSelects();
+  saveState();
+}
+
+function populateSelects(){
+  const offerSel = document.getElementById('offer_select');
+  const rejSel = document.getElementById('reject_select');
+  offerSel.innerHTML = '<option value="">-- Pilih --</option>';
+  rejSel.innerHTML = '<option value="">-- Pilih --</option>';
+  rows.forEach((r,idx)=> {
+    const label = (r.nama || '(Tiada Nama)') + (r.jumlah?(' — ' + r.jumlah):'');
+    offerSel.innerHTML += `<option value="${idx}">${escapeHtml(label)}</option>`;
+    rejSel.innerHTML += `<option value="${idx}">${escapeHtml(label)}</option>`;
+  });
+}
+
+/* small row actions */
+function chooseForOffer(i){
+  rows.forEach((r,idx)=> r._chosen = (idx===i));
+  alert('Pemohon dipilih sebagai calon tawaran. Pergi ke tab "Surat Tawaran" untuk jana surat.');
+  refreshList();
+  // switch to offer tab
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('[data-tab="tab-offer"]').classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(s=>s.style.display='none');
+  document.getElementById('tab-offer').style.display='block';
+  populateSelects();
+}
+function editRow(i){
+  const r = rows[i];
+  // open a prompt for quick edits (name, hargaBid, jumlah, pematuhan)
+  const newName = prompt('Nama pemohon:', r.nama || '');
+  if(newName === null) return;
+  r.nama = newName.trim();
+  r.hargabid = prompt('HargaBid (RM):', r.hargabid || '') || r.hargabid;
+  r.jumlah = prompt('Jumlah / Total score:', r.jumlah || '') || r.jumlah;
+  r.pematuhan = prompt('Pematuhan (PATUH/TIDAK PATUH):', r.pematuhan || '') || r.pematuhan;
+  refreshList();
+}
+function deleteRow(i){
+  if(!confirm('Padam rekod ini?')) return;
+  rows.splice(i,1); refreshList();
+}
+
+/* =================== Offer letter generation =================== */
+document.getElementById('btnGenOffer').addEventListener('click', generateOfferPreview);
+document.getElementById('btnPrintOffer').addEventListener('click', ()=>{
+  const p = document.getElementById('offer_preview').innerHTML;
+  if(!p){ alert('Tiada paparan surat untuk dicetak. Jana surat dahulu.'); return; }
+  printHtml(p);
+});
+
+function generateOfferPreview(){
+  const sel = document.getElementById('offer_select').value;
+  if(sel === ''){ alert('Pilih pemohon'); return; }
+  const r = rows[Number(sel)];
+  const date = document.getElementById('offer_date').value || '';
+  const sewa = document.getElementById('offer_sewa').value || r.sewa || '';
+  const school = DEFAULT_SCHOOL;
+  const principal = document.getElementById('principal_name') ? document.getElementById('principal_name').value : '';
+  // build html
+  let html = `<div class="card"><div style="display:flex;justify-content:space-between"><div><strong>PERMOHONAN TAWARAN SEBUT HARGA KANTIN SEKOLAH SESI .....</strong></div><div class="small">Tarikh: ${escapeHtml(date)}</div></div>`;
+  html += `<p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>`;
+  html += `<p>Sukacita dimaklumkan bahawa pihak tuan <strong>${escapeHtml(r.nama)}</strong> telah dipilih sebagai pengusaha kantin di <strong>${escapeHtml(school)}</strong> bagi tempoh mulai <strong>${DEFAULT_FROM}</strong> hingga <strong>${DEFAULT_TO}</strong> dengan kadar sewa <strong>RM ${escapeHtml(sewa)}</strong> sebulan.</p>`;
+  html += `<p>Sehubungan itu, pihak tuan dikehendaki hadir ke sekolah bagi menandatangani surat penerimaan tawaran dan menurunkan tandatangan pada surat perjanjian kantin di sekolah pada atau sebelum <strong>${escapeHtml(date)}</strong>.</p>`;
+  html += `<p>Bersama-sama ini dikembalikan sekeping cek bernombor siri <strong>—</strong> sebagai wang cagaran bernilai <strong>${DEFAULT_CAGARAN}</strong> yang telah tuan kemukakan semasa menyertai sebut harga tersebut.</p>`;
+  html += `<p>Segala kerjasama yang pihak tuan berikan amatlah dihargai dan didahului dengan ucapan terima kasih.</p>`;
+  html += `<p><em>“MALAYSIA MADANI” — “BERKHIDMAT UNTUK NEGARA”</em></p>`;
+  html += `<div style="margin-top:16px"><strong>Saya yang menjalankan amanah,</strong><br><br><div><strong>${escapeHtml(principal || '')}</strong><br>GURU BESAR</div></div></div>`;
+  html += `<div class="actions no-print" style="margin-top:8px"><button class="btn" onclick="printHtml(document.getElementById('offer_preview').innerHTML)">Cetak Surat</button></div>`;
+  document.getElementById('offer_preview').innerHTML = html;
+}
+
+/* =================== Reject letters generation =================== */
+document.getElementById('btnGenReject').addEventListener('click', ()=>{
+  const idx = document.getElementById('reject_select').value;
+  if(idx===''){ alert('Pilih pemohon'); return; }
+  generateSingleReject(Number(idx));
+});
+document.getElementById('btnGenAllReject').addEventListener('click', ()=>{
+  // generate all reject letters for those not marked _chosen
+  generateAllRejects();
+});
+
+function generateSingleReject(i){
+  const r = rows[i];
+  const date = document.getElementById('reject_date').value || '';
+  let html = `<div class="card"><div style="display:flex;justify-content:space-between"><div><strong>PERMOHONAN TAWARAN SEBUT HARGA KANTIN SEKOLAH SESI .....</strong></div><div class="small">Tarikh: ${escapeHtml(date)}</div></div>`;
+  html += `<p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>`;
+  html += `<p>Dukacita dimaklumkan bahawa permohonan tuan <strong>${escapeHtml(r.nama)}</strong> sebagai pengusaha kantin bagi tempoh ${DEFAULT_FROM} hingga ${DEFAULT_TO} adalah <strong>TIDAK BERJAYA</strong>.</p>`;
+  html += `<p>Bersama-sama ini dikembalikan sekeping cek bernombor siri <strong>—</strong> sebagai wang cagaran bernilai <strong>${DEFAULT_CAGARAN}</strong> yang telah tuan kemukakan semasa menyertai sebut harga tersebut.</p>`;
+  html += `<p>Segala kerjasama yang pihak tuan berikan amatlah dihargai dan didahului dengan ucapan terima kasih.</p>`;
+  html += `<div style="margin-top:16px"><strong>Saya yang menjalankan amanah,</strong><br><br><div><strong>GURU BESAR</strong></div></div></div>`;
+  html += `<div class="actions no-print" style="margin-top:8px"><button class="btn" onclick="printHtml(document.getElementById('reject_preview').innerHTML)">Cetak Surat</button></div>`;
+  document.getElementById('reject_preview').innerHTML = html;
+}
+
+function generateAllRejects(){
+  if(rows.length===0){ alert('Tiada data'); return; }
+  // if _chosen marked, exclude chosen from rejects
+  const rejects = rows.filter(r => !r._chosen);
+  if(rejects.length===0){ alert('Tiada pemohon untuk ditolak (semua dipilih?).'); return; }
+  // create combined preview (multiple cards)
+  let html = '';
+  const date = document.getElementById('reject_date').value || '';
+  rejects.forEach(r => {
+    html += `<div class="card"><div style="display:flex;justify-content:space-between"><div><strong>PERMOHONAN TAWARAN SEBUT HARGA KANTIN SEKOLAH SESI .....</strong></div><div class="small">Tarikh: ${escapeHtml(date)}</div></div>`;
+    html += `<p>Dukacita dimaklumkan bahawa permohonan tuan <strong>${escapeHtml(r.nama)}</strong> sebagai pengusaha kantin bagi tempoh ${DEFAULT_FROM} hingga ${DEFAULT_TO} adalah <strong>TIDAK BERJAYA</strong>.</p>`;
+    html += `<p>Bersama-sama ini dikembalikan sekeping cek bernombor siri <strong>—</strong> sebagai wang cagaran bernilai <strong>${DEFAULT_CAGARAN}</strong>.</p>`;
+    html += `<div style="margin-top:12px"><strong>Saya yang menjalankan amanah,</strong><br><br><div><strong>GURU BESAR</strong></div></div></div><hr style="border:none;border-top:1px dashed #ddd;margin:12px 0">`;
+  });
+  html += `<div class="actions no-print" style="margin-top:8px"><button class="btn" onclick="printHtml(document.getElementById('reject_preview').innerHTML)">Cetak Semua Surat</button></div>`;
+  document.getElementById('reject_preview').innerHTML = html;
+}
+
+/* =================== Borang Keputusan generation =================== */
+document.getElementById('btnGenForm').addEventListener('click', ()=>{
+  generateDecisionForm();
+});
+document.getElementById('btnPrintForm').addEventListener('click', ()=>{
+  const p = document.getElementById('form_preview').innerHTML;
+  if(!p){ alert('Jana borang dahulu'); return; }
+  printHtml(p);
+});
+
+function generateDecisionForm(){
+  if(rows.length===0){ alert('Tiada data'); return; }
+  const t = document.getElementById('form_date').value || new Date().toLocaleDateString();
+  const chair = document.getElementById('form_chair').value || '';
+  const m1 = document.getElementById('form_m1').value || '';
+  const m2 = document.getElementById('form_m2').value || '';
+  const sysNote = document.getElementById('form_comments').value || '';
+
+  const sorted = [...rows].sort((a,b)=> num(b.jumlah||b.total||0) - num(a.jumlah||a.total||0));
+  let html = `<div class="card"><div style="display:flex;justify-content:space-between"><div><strong>BORANG KEPUTUSAN PEMILIHAN SEBUT HARGA</strong><div class="small">${escapeHtml(t)}</div></div><div style="width:120px;height:60px;border:1px dashed #aaa"></div></div>`;
+  html += `<p class="small">ULASAN DAN SEBAB : Kedudukan dan Keputusan Sebut Harga</p>`;
+  html += `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="border:1px solid #000;padding:6px">Bil.</th><th style="border:1px solid #000;padding:6px">Kedudukan (Nama Syarikat)</th><th style="border:1px solid #000;padding:6px">Ulasan dan Sebab</th></tr></thead><tbody>`;
+  sorted.forEach((r,i)=>{
+    const justification = r.justifikasi || (r.jumlah?('Jumlah: '+r.jumlah):'');
+    html += `<tr><td style="border:1px solid #000;padding:6px">${i+1}</td><td style="border:1px solid #000;padding:6px">${escapeHtml(r.nama)}</td><td style="border:1px solid #000;padding:6px">${escapeHtml(justification)}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  html += `<div style="margin-top:14px">Tanda Tangan Pengerusi: ____________________ &nbsp;&nbsp; Nama: ${escapeHtml(chair)}<br><br>Tanda Tangan Ahli: ____________________ &nbsp;&nbsp; Nama: ${escapeHtml(m1)}<br><br>Tanda Tangan Ahli: ____________________ &nbsp;&nbsp; Nama: ${escapeHtml(m2)}<br><br>Tarikh: ${escapeHtml(t)}</div></div>`;
+  html += `<div class="actions no-print" style="margin-top:8px"><button class="btn" onclick="printHtml(document.getElementById('form_preview').innerHTML)">Cetak Borang</button></div>`;
+  document.getElementById('form_preview').innerHTML = html;
+}
+
+/* =================== Printing helper =================== */
+function printHtml(content){
+  if(!content) return;
+  const w = window.open('','_blank');
+  w.document.open();
+  w.document.write(`<html><head><title>Cetak</title><meta charset="utf-8"><style>body{font-family:Arial,Helvetica,sans-serif;padding:18px;color:#000}table{width:100%;border-collapse:collapse}table th,table td{border:1px solid #000;padding:6px;font-size:12px}.small{font-size:12px;color:#666}</style></head><body>${content}</body></html>`);
+  w.document.close();
+  setTimeout(()=> w.print(),200);
+}
+
+/* =================== Tabs init =================== */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.getAttribute('data-tab');
+    document.querySelectorAll('.tab-content').forEach(s=>s.style.display='none');
+    document.getElementById(target).style.display = 'block';
+    // refresh selects when view changes
+    if(target==='tab-offer' || target==='tab-reject') populateSelects();
+  });
+});
+window.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('.tab-content').forEach(s=>s.style.display='none');
+  document.getElementById('tab-list').style.display='block';
+  refreshList();
+});
+
+/* =================== Init existing storage =================== */
+(function init(){
+  rows = rows || [];
+  refreshList();
+})();
+</script>
+</body>
+</html>
